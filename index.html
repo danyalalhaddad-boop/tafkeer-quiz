@@ -106,6 +106,17 @@ canvas{max-width:100%;height:auto}
 
     <!-- الإعداد -->
     <div id="setup">
+      <h3>المظهر</h3>
+      <select id="theme">
+        <option value="system">تلقائي (حسب الجهاز)</option>
+        <option value="mocha">ليلي كلاسيكي</option>
+        <option value="ocean">محيط ليلي</option>
+        <option value="forest">غابة</option>
+        <option value="rose">وردي ليلي</option>
+        <option value="latte">نهاري فاتح</option>
+        <option value="sand">رملي فاتح</option>
+      </select>
+
       <h3>المتسابقون (كل اسم في سطر)</h3>
       <textarea id="names" rows="6"></textarea>
 
@@ -351,6 +362,25 @@ function syncSoundBtn(){
   if(b) b.textContent = soundOn ? '🔊' : '🔇';
 }
 
+/* ================= المظهر ================= */
+const THEME_KEYS = ['base','mantle','crust','surface0','surface1','surface2','text','subtext','blue','green','red','yellow','mauve','peach'];
+const THEMES = {
+  mocha:  {base:'#1e1e2e',mantle:'#181825',crust:'#11111b',surface0:'#313244',surface1:'#45475a',surface2:'#585b70',text:'#cdd6f4',subtext:'#a6adc8',blue:'#89b4fa',green:'#a6e3a1',red:'#f38ba8',yellow:'#f9e2af',mauve:'#cba6f7',peach:'#fab387'},
+  ocean:  {base:'#0b1a2a',mantle:'#08131f',crust:'#050c14',surface0:'#15293d',surface1:'#1f3b57',surface2:'#2a4d70',text:'#d8ecff',subtext:'#9bb8d3',blue:'#5ac8fa',green:'#6ee7b7',red:'#ff7a90',yellow:'#ffd479',mauve:'#a78bfa',peach:'#ffb27a'},
+  forest: {base:'#142118',mantle:'#0f1a12',crust:'#09110b',surface0:'#1f3326',surface1:'#2c4a37',surface2:'#3d6149',text:'#e3f0de',subtext:'#a9c4a4',blue:'#7cc4ff',green:'#9be59a',red:'#ff8a80',yellow:'#f2d675',mauve:'#c9a3ff',peach:'#ffb88c'},
+  rose:   {base:'#2a1820',mantle:'#22121a',crust:'#180b12',surface0:'#3b2230',surface1:'#50304a',surface2:'#684060',text:'#ffe4ec',subtext:'#d4a6b8',blue:'#8ec5ff',green:'#a8e6a3',red:'#ff6b8a',yellow:'#ffd98a',mauve:'#ff9ecf',peach:'#ffb38a'},
+  latte:  {base:'#eff1f5',mantle:'#e6e9ef',crust:'#dce0e8',surface0:'#ccd0da',surface1:'#bcc0cc',surface2:'#acb0be',text:'#4c4f69',subtext:'#6c6f85',blue:'#1e66f5',green:'#40a02b',red:'#d20f39',yellow:'#df8e1d',mauve:'#8839ef',peach:'#fe640b'},
+  sand:   {base:'#faf4e6',mantle:'#f2ead6',crust:'#e8dfc6',surface0:'#e3d8bb',surface1:'#d4c6a3',surface2:'#bfae85',text:'#3d3424',subtext:'#6f6249',blue:'#2f6fb0',green:'#3f8a3a',red:'#b8364a',yellow:'#a86b00',mauve:'#7a4fb0',peach:'#c25a1e'}
+};
+const THEME_KEY = 'quizTheme';
+function applyTheme(name){
+  const root = document.documentElement;
+  const t = THEMES[name];
+  THEME_KEYS.forEach(k => t ? root.style.setProperty('--'+k, t[k]) : root.style.removeProperty('--'+k));
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.content = t ? t.base : '#1e1e2e';
+}
+
 /* ================= الإعدادات ================= */
 function readUI(){
   const num = (id, min, max, def) => {
@@ -410,6 +440,7 @@ function loadSettings(){
 }
 function updateAvail(){
   const s = readUI();
+  saveSettings(s);
   const diffs = new Set(s.diffs);
   let total = 0;
   s.cats.forEach(ci => {
@@ -430,11 +461,16 @@ function bindSetupEvents(){
     }
     updateAvail();
   });
-  document.querySelectorAll('#setup input, #setup select:not(#preset)').forEach(el => {
+  document.querySelectorAll('#setup input, #setup select:not(#preset):not(#theme)').forEach(el => {
     el.addEventListener('change', () => {
       $('preset').value = 'custom';
       updateAvail();
     });
+  });
+  $('names').addEventListener('input', updateAvail);
+  $('theme').addEventListener('change', () => {
+    applyTheme($('theme').value);
+    try{ localStorage.setItem(THEME_KEY, $('theme').value); }catch(e){}
   });
   $('resetBtn').onclick = () => {
     try{ localStorage.removeItem(STORE_KEY); }catch(e){}
@@ -1048,6 +1084,10 @@ document.addEventListener('click', e => {
   if(saved && saved.size && saved.cols === undefined){ saved.cols = saved.size; saved.rows = saved.size; }
   writeUI(Object.assign({}, DEFAULTS, saved || {}));
   bindSetupEvents();
+  let savedTheme = 'system';
+  try{ savedTheme = localStorage.getItem(THEME_KEY) || 'system'; }catch(e){}
+  $('theme').value = savedTheme;
+  applyTheme(savedTheme);
   syncSoundBtn();
   $('soundBtn').onclick = () => {
     soundOn = !soundOn;
